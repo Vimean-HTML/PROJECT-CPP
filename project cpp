@@ -1,0 +1,262 @@
+#include <iostream>
+#include <iomanip>
+#include <vector>
+#include <string>
+#include <thread>
+#include <chrono>
+
+
+using namespace std;
+
+struct Item {
+    int id;
+    string name;
+    int quantity;
+    double price;
+};
+
+vector<Item> inventory;
+
+
+void rainbowTitle(string title) {
+    const string RESET = "\033[0m";
+    const string COLORS[] = {
+        "\033[31m", // Red
+        "\033[33m", // Yellow
+        "\033[32m", // Green
+        "\033[36m", // Cyan
+        "\033[34m", // Blue
+        "\033[35m"  // Magenta
+    };
+
+    cout << "\n+========================================+\n";
+    cout << "|                                        |\n";
+    cout << "|   ";
+
+    for (size_t i = 0; i < title.size(); i++) {
+        cout << COLORS[i % 6] << title[i] << RESET << flush;
+        this_thread::sleep_for(chrono::milliseconds(100)); // typing effect
+    }
+
+    cout << "           |\n";
+    cout << "|                                        |\n";
+    cout << "+========================================+\n";
+}
+
+void showMenu() {
+    rainbowTitle("Inventory & Billing System");
+
+    const string RESET = "\033[0m";
+    const string GREEN = "\033[32m";
+    const string MAGENTA = "\033[35m";
+
+
+    cout << GREEN << "| 1. Add Item                            |\n";
+    cout << "| 2. Display Inventory                   |\n";
+    cout << "| 3. Generate Bill                       |\n";
+    cout << "| 4. Search Item                         |\n";
+    cout << "| 5. Update Item                         |\n";
+    cout << "| 6. Delete Item                         |\n";
+    cout << "| 0. Exit                                |\n";
+    cout << "+----------------------------------------+\n" << RESET;
+    cout << MAGENTA << "Choose an option: " << RESET;
+}
+
+
+void addItem() {
+    // ANSI escape codes
+    const string RESET = "\033[0m";
+    const string PINK = "\033[95m";   // Bright magenta (pinkish)
+    const string CYAN = "\033[36m";
+
+    Item item;
+    cout << PINK << "Enter Item ID: " << RESET;
+    cin >> item.id;
+
+    cout << CYAN << "Enter Item Name: " << RESET;
+    cin.ignore();
+    getline(cin, item.name);
+
+    cout << PINK << "Enter Quantity: " << RESET;
+    cin >> item.quantity;
+
+    cout << CYAN << "Enter Price: " << RESET;
+    cin >> item.price;
+
+    inventory.push_back(item);
+
+    // Decorative confirmation box
+    cout << CYAN << "\n+----------------------------------------+\n";
+    cout << "| " << PINK << " Item added successfully! " << CYAN << "            |\n";
+    cout << "+----------------------------------------+\n" << RESET;
+}
+
+
+void displayInventory() {
+    // ANSI escape codes for colors
+    const string RESET = "\033[0m";
+    const string CYAN = "\033[36m";
+    const string GREEN = "\033[32m";
+    const string RED = "\033[31m";
+    const string YELLOW = "\033[33m";
+
+    cout << CYAN << "\n+=====================================================+\n";
+    cout <<YELLOW << "|               Current Inventory                     |\n";
+    cout << "+=====================================================+\n" << RESET;
+
+    cout << CYAN << "| " << left << setw(8) << "ID"
+         << "| " << setw(18) << "Name"
+         << "| " << setw(10) << "Quantity"
+         << "| " << setw(10) << "Price$" << "|\n";
+    cout << "+-----------------------------------------------------+\n" << RESET;
+
+    if (inventory.empty()) {
+        cout << RED << "|           No items available            |\n" << RESET;
+    } else {
+        for (auto &item : inventory) {
+            cout << GREEN << "| " << left << setw(8) << item.id
+                 << "| " << setw(18) << item.name
+                 << "| " << setw(10) << item.quantity
+                 << "| " << setw(10) << fixed << setprecision(2) << item.price << "|\n" << RESET;
+        }
+    }
+
+    cout << CYAN << "+-----------------------------------------------------+\n" << RESET;
+}
+
+
+
+void generateBill() {
+    rainbowTitle("Billing Section");
+    int id, qty;
+    double total = 0;
+    char choice;
+    do {
+        cout << "Enter Item ID: ";
+        cin >> id;
+        cout << "Enter Quantity: ";
+        cin >> qty;
+
+        bool found = false;
+        for (auto &item : inventory) {
+            if (item.id == id) {
+                if (qty <= item.quantity) {
+                    double cost = qty * item.price;
+                    total += cost;
+                    item.quantity -= qty;
+                    cout << "Added " << qty << " x " << item.name 
+                         << " = $" << cost << endl;
+                } else {
+                    cout << "Not enough stock!\n";
+                }
+                found = true;
+                break;
+            }
+        }
+        if (!found) cout << "Item not found!\n";
+
+        cout << "Add more items? (y/n): ";
+        cin >> choice;
+    } while (choice == 'y' || choice == 'Y');
+
+    cout << "----------------------------------------\n";
+    cout << "Total Bill = $" << fixed << setprecision(2) << total << endl;
+}
+
+
+
+void searchItem() {
+    int id;
+    cout << "Enter Item ID to search: ";
+    cin >> id;
+    for (auto &item : inventory) {
+        if (item.id == id) {
+            cout << "Found: " << item.name << " | Quantity: " 
+                 << item.quantity << " | Price: $" << item.price << endl;
+            return;
+        }
+    }
+    cout << "Item not found!\n";
+}
+
+void updateItem() {
+    int id;
+    cout << "Enter Item ID to update: ";
+    cin >> id;
+    for (auto &item : inventory) {
+        if (item.id == id) {
+            cout << "Enter new name: ";
+            cin.ignore();
+            getline(cin, item.name);
+            cout << "Enter new quantity: ";
+            cin >> item.quantity;
+            cout << "Enter new price: ";
+            cin >> item.price;
+            cout << "Item updated successfully!\n";
+            return;
+        }
+    }
+    cout << "Item not found!\n";
+}
+
+void deleteItem() {
+    int id;
+    cout << "Enter Item ID to delete: ";
+    cin >> id;
+    for (auto it = inventory.begin(); it != inventory.end(); ++it) {
+        if (it->id == id) {
+            inventory.erase(it);
+            cout << "Item deleted successfully!\n";
+            return;
+        }
+    }
+    cout << "Item not found!\n";
+}
+void surpriseThankYou() {
+    // ANSI escape codes
+    const string RESET = "\033[0m";
+    const string CYAN = "\033[36m";
+    const string GREEN = "\033[32m";
+    const string MAGENTA = "\033[35m";
+    const string YELLOW = "\033[33m";
+
+    string message = GREEN + "* Thank you for using the Inventory & Billing System! *" + RESET;
+    for (char c : message) {
+        cout << c << flush;
+        this_thread::sleep_for(chrono::milliseconds(80));
+    }
+    cout << "\n";
+
+    cout << CYAN << "+----------------------------------------+\n" << RESET;
+    cout << MAGENTA << "|   We appreciate your time and effort!  |\n" << RESET;
+    cout << YELLOW  << "|   Have a wonderful day ahead! <3       |\n" << RESET;
+    cout << CYAN << "+----------------------------------------+\n" << RESET;
+}
+
+
+
+
+
+int main() {
+    int choice;
+    do {
+        showMenu();
+        cin >> choice;
+        switch (choice) {
+            case 1: addItem(); break;
+            case 2: displayInventory(); break;
+            case 3: generateBill(); break;
+            case 4: searchItem(); break;
+            case 5: updateItem(); break;
+            case 6: deleteItem(); break;
+           case 0:      
+                    surpriseThankYou();   // then display the thank-you message
+                    break;
+
+            default: cout << "Invalid choice. Try again.\n";
+        }
+    } while (choice != 0);
+
+
+    return 0;
+}
